@@ -877,9 +877,6 @@ var geoJsonLayer = L.geoJSON(flatData, {
   }
 }).addTo(map);
 
-// Αν υπάρχει ?plot=..., εστίασε στο αντίστοιχο ακίνητο.
-var plotId = new URLSearchParams(window.location.search)
-  .get("plot");
 
 var matchingLayer = null;
 
