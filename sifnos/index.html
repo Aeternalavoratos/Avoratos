@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -12,23 +11,11 @@
   />
 
   <style>
-   html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-#map {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 400px;
-  background: #e5e5e5;
-}
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
 
     #map {
       height: 100vh;
@@ -45,12 +32,7 @@
 
 <script>
 
-var map = L.map('map').setView([36.949, 24.752], 16);
-  var urlParams = new URLSearchParams(window.location.search);
-var plotId = urlParams.get("plotId");
-
-  map.setView([36.949, 24.752], 16);
-  
+var map = L.map('map');
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
@@ -283,7 +265,6 @@ var data = {
         ]]
       }
     },
-  
     {"type": "Feature",
       "properties": {
         "name": "Prokos Antonios 2",
@@ -313,7 +294,8 @@ var data = {
 ]]
       
       }
-    },
+    }
+  ,
     {
       "type": "Feature",
       "properties": {
@@ -502,7 +484,7 @@ var data = {
     "Price": "183.000 €",
     "Plot Size": "3.013,47 sqm.",
     "stroke": "#ffff00",
-    "stroke-width": 3,
+    "stroke-width": 1,
     "stroke-opacity": 1,
     "fill": "#0000ff",
     "fill-opacity": 0.4
@@ -652,15 +634,13 @@ var data = {
   }
 },
     
-{
-  "type": "Feature",
+{"type": "Feature",
   "id": "diareme-vekiou",
   "properties": {
     "id": "diareme-vekiou",
     "name": "Diareme Vekiou",
     "description": "<b>Seller:</b> Diareme Vekiou<br><b>Plot Size:</b> 7.255 sqm.<br><b>Purchased Price:</b> 360.000 €",
-    "plot_size": "7.255 sqm.",
-    "purchased_price": "360.000 €",
+    "fill": "#3388ff",
     "stroke": "#ffff00",
     "stroke-width": 3,
     "stroke-opacity": 1,
@@ -714,14 +694,11 @@ var data = {
   "id": "mamidakis-1",
   "properties": {
     "id": "mamidakis-1",
-    "name": "Mamidakis 1",
-    "Name": "290181701081",
+    "name": "Mamidakis-1",
     "description": "<b>Mamidakis 1</b><br>ΚΟΚΚΙΝΕΑ-ΜΑΜΙΔΑΚΗ ΑΡΙΣΤΕΑ (ΑΦΜ 133210510)<br><b>Price:</b> 402.664 €<br><b>Plot Size:</b> 5.033 sqm.",
-    "Price": "402.664 €",
-    "Plot Size": "5.033 sqm.",
     "stroke": "#ffff00",
     "stroke-opacity": 1,
-    "stroke-width": 3,
+    "stroke-width": 1,
     "fill": "#0000ff",
     "fill-opacity": 0.4
   },
@@ -838,127 +815,78 @@ var data = {
 ;
 
 
-// Έλεγχος ότι φορτώθηκε το Leaflet
-if (typeof L === "undefined") {
-  document.body.innerHTML =
-    '<div style="padding:30px;color:red;font-family:Arial">' +
-    'Error: Leaflet could not be loaded. Please check your internet connection.' +
-    '</div>';
-  throw new Error("Leaflet library not loaded");
-}
 
-try {
+function flattenFeatures(item) {
+  var result = [];
 
-  // Δημιουργία χάρτη
-  var map = L.map("map", {
-    zoomControl: true
-  }).setView([36.949, 24.752], 16);
+  function visit(obj) {
+    if (!obj) return;
 
-  // Υπόβαθρο χάρτη
-  L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors'
+    if (obj.type === "FeatureCollection" &&
+        Array.isArray(obj.features)) {
+      obj.features.forEach(visit);
+    } else if (obj.type === "Feature") {
+      result.push(obj);
     }
-  ).addTo(map);
-
-  // Ανάγνωση plotId από το URL
-  var urlParams = new URLSearchParams(window.location.search);
-  var plotId = urlParams.get("plotId");
-
-  // Φόρτωση όλων των οικοπέδων
-  var geoJsonLayer = L.geoJSON(data, {
-
-    style: function(feature) {
-      var p = feature.properties || {};
-
-      return {
-        color: p.stroke || "#ffff00",
-        weight: Number(p["stroke-width"]) || 3,
-        opacity: p["stroke-opacity"] ?? 1,
-        fillColor: p.fill || "#0000ff",
-        fillOpacity: p["fill-opacity"] ?? 0.4
-      };
-    },
-
-    onEachFeature: function(feature, layer) {
-      var p = feature.properties || {};
-
-      if (p.description) {
-        layer.bindPopup(p.description);
-      }
-    }
-
-  }).addTo(map);
-
-  // Εντοπισμός επιλεγμένου οικοπέδου
-  var matchingLayer = null;
-
-  geoJsonLayer.eachLayer(function(layer) {
-
-    var feature = layer.feature;
-    var p = feature.properties || {};
-
-    var id = feature.id || p.id;
-
-    if (
-      plotId &&
-      id !== undefined &&
-      String(id) === String(plotId)
-    ) {
-      matchingLayer = layer;
-    }
-
-  });
-
-  // Zoom στο επιλεγμένο οικόπεδο
-  if (matchingLayer) {
-
-    map.fitBounds(matchingLayer.getBounds(), {
-      padding: [40, 40],
-      maxZoom: 19
-    });
-
-    matchingLayer.openPopup();
-
-  } else {
-
-    // Αν δεν υπάρχει plotId, εμφάνιση όλων των οικοπέδων
-    if (geoJsonLayer.getLayers().length > 0) {
-
-      map.fitBounds(geoJsonLayer.getBounds(), {
-        padding: [40, 40]
-      });
-
-    } else {
-
-      map.setView([36.949, 24.752], 16);
-
-    }
-
   }
 
-  // Ενημέρωση διαστάσεων χάρτη
-  setTimeout(function() {
-    map.invalidateSize();
-  }, 300);
-
-  console.log("Map initialized successfully");
-  console.log("Total properties:", geoJsonLayer.getLayers().length);
-  console.log("Selected plot:", plotId);
-
-} catch (error) {
-
-  console.error("MAP ERROR:", error);
-
-  document.body.insertAdjacentHTML(
-    "beforeend",
-    '<div style="position:fixed;bottom:0;left:0;right:0;' +
-    'background:#fff;color:red;padding:15px;z-index:99999;' +
-    'font-family:Arial">Map error: ' +
-    error.message +
-    '</div>'
-  );
-
+  visit(item);
+  return result;
 }
+
+var flatData = {
+  type: "FeatureCollection",
+  features: flattenFeatures(data)
+};
+
+var geoJsonLayer = L.geoJSON(flatData, {
+  style: function (feature) {
+    var p = feature.properties || {};
+
+    return {
+      color: p.stroke || "#ffff00",
+      weight: p["stroke-width"] || 3,
+      opacity: p["stroke-opacity"] ?? 1,
+      fillColor: p.fill || "#0000ff",
+      fillOpacity: p["fill-opacity"] ?? 0.4
+    };
+  },
+
+  onEachFeature: function (feature, layer) {
+    var p = feature.properties || {};
+
+    if (p.description) {
+      layer.bindPopup(p.description);
+    }
+  }
+}).addTo(map);
+
+
+var matchingLayer = null;
+
+geoJsonLayer.eachLayer(function (layer) {
+  var feature = layer.feature;
+  var p = feature.properties || {};
+  var id = feature.id || p.id;
+
+  if (plotId && String(id) === plotId) {
+    matchingLayer = layer;
+  }
+});
+
+if (matchingLayer &&
+    matchingLayer.getBounds) {
+  map.fitBounds(matchingLayer.getBounds(), {
+    padding: [30, 30],
+    maxZoom: 19
+  });
+  matchingLayer.openPopup();
+} else {
+  map.fitBounds(geoJsonLayer.getBounds());
+}
+
+
+</script>
+
+</body>
+</html>
