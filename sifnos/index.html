@@ -12,11 +12,23 @@
   />
 
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-    }
+   html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#map {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
+  background: #e5e5e5;
+}
 
     #map {
       height: 100vh;
@@ -826,84 +838,127 @@ var data = {
 ;
 
 
-
-function flattenFeatures(item) {
-  var result = [];
-
-  function visit(obj) {
-    if (!obj) return;
-
-    if (obj.type === "FeatureCollection" &&
-        Array.isArray(obj.features)) {
-      obj.features.forEach(visit);
-    } else if (obj.type === "Feature") {
-      result.push(obj);
-    }
-  }
-
-  visit(item);
-  return result;
+// Έλεγχος ότι φορτώθηκε το Leaflet
+if (typeof L === "undefined") {
+  document.body.innerHTML =
+    '<div style="padding:30px;color:red;font-family:Arial">' +
+    'Error: Leaflet could not be loaded. Please check your internet connection.' +
+    '</div>';
+  throw new Error("Leaflet library not loaded");
 }
 
-var flatData = {
-  type: "FeatureCollection",
-  features: flattenFeatures(data)
-};
+try {
 
-var geoJsonLayer = L.geoJSON(flatData, {
-  style: function (feature) {
-    var p = feature.properties || {};
+  // Δημιουργία χάρτη
+  var map = L.map("map", {
+    zoomControl: true
+  }).setView([36.949, 24.752], 16);
 
-    return {
-      color: p.stroke || "#ffff00",
-      weight: p["stroke-width"] || 3,
-      opacity: p["stroke-opacity"] ?? 1,
-      fillColor: p.fill || "#0000ff",
-      fillOpacity: p["fill-opacity"] ?? 0.4
-    };
-  },
-
-  onEachFeature: function (feature, layer) {
-    var p = feature.properties || {};
-
-    if (p.description) {
-      layer.bindPopup(p.description);
+  // Υπόβαθρο χάρτη
+  L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
     }
-  }
-}).addTo(map);
+  ).addTo(map);
 
+  // Ανάγνωση plotId από το URL
+  var urlParams = new URLSearchParams(window.location.search);
+  var plotId = urlParams.get("plotId");
 
-var matchingLayer = null;
+  // Φόρτωση όλων των οικοπέδων
+  var geoJsonLayer = L.geoJSON(data, {
 
-console.log("Features loaded:", flatData.features.length);
+    style: function(feature) {
+      var p = feature.properties || {};
 
-geoJsonLayer.eachLayer(function (layer) {
-  var feature = layer.feature;
-  var p = feature.properties || {};
-  var id = feature.id || p.id;
+      return {
+        color: p.stroke || "#ffff00",
+        weight: Number(p["stroke-width"]) || 3,
+        opacity: p["stroke-opacity"] ?? 1,
+        fillColor: p.fill || "#0000ff",
+        fillOpacity: p["fill-opacity"] ?? 0.4
+      };
+    },
 
-  if (plotId && id && String(id) === String(plotId)) {
-    matchingLayer = layer;
-  }
-});
+    onEachFeature: function(feature, layer) {
+      var p = feature.properties || {};
 
-if (matchingLayer) {
+      if (p.description) {
+        layer.bindPopup(p.description);
+      }
+    }
 
-  map.fitBounds(matchingLayer.getBounds(), {
-    padding: [30, 30],
-    maxZoom: 19
+  }).addTo(map);
+
+  // Εντοπισμός επιλεγμένου οικοπέδου
+  var matchingLayer = null;
+
+  geoJsonLayer.eachLayer(function(layer) {
+
+    var feature = layer.feature;
+    var p = feature.properties || {};
+
+    var id = feature.id || p.id;
+
+    if (
+      plotId &&
+      id !== undefined &&
+      String(id) === String(plotId)
+    ) {
+      matchingLayer = layer;
+    }
+
   });
 
-  if (matchingLayer.getPopup()) {
+  // Zoom στο επιλεγμένο οικόπεδο
+  if (matchingLayer) {
+
+    map.fitBounds(matchingLayer.getBounds(), {
+      padding: [40, 40],
+      maxZoom: 19
+    });
+
     matchingLayer.openPopup();
+
+  } else {
+
+    // Αν δεν υπάρχει plotId, εμφάνιση όλων των οικοπέδων
+    if (geoJsonLayer.getLayers().length > 0) {
+
+      map.fitBounds(geoJsonLayer.getBounds(), {
+        padding: [40, 40]
+      });
+
+    } else {
+
+      map.setView([36.949, 24.752], 16);
+
+    }
+
   }
 
-} else if (geoJsonLayer.getLayers().length > 0) {
+  // Ενημέρωση διαστάσεων χάρτη
+  setTimeout(function() {
+    map.invalidateSize();
+  }, 300);
 
-  map.fitBounds(geoJsonLayer.getBounds(), {
-    padding: [30, 30]
-  });
+  console.log("Map initialized successfully");
+  console.log("Total properties:", geoJsonLayer.getLayers().length);
+  console.log("Selected plot:", plotId);
+
+} catch (error) {
+
+  console.error("MAP ERROR:", error);
+
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    '<div style="position:fixed;bottom:0;left:0;right:0;' +
+    'background:#fff;color:red;padding:15px;z-index:99999;' +
+    'font-family:Arial">Map error: ' +
+    error.message +
+    '</div>'
+  );
 
 }
-
-console.log("Map initialized successfully");
