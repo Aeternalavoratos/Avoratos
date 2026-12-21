@@ -33,7 +33,12 @@
 
 <script>
 
-var map = L.map('map');
+var map = L.map('map').setView([36.949, 24.752], 16);
+  var urlParams = new URLSearchParams(window.location.search);
+var plotId = urlParams.get("plotId");
+
+  map.setView([36.949, 24.752], 16);
+  
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
@@ -870,29 +875,35 @@ var geoJsonLayer = L.geoJSON(flatData, {
 
 var matchingLayer = null;
 
+console.log("Features loaded:", flatData.features.length);
+
 geoJsonLayer.eachLayer(function (layer) {
   var feature = layer.feature;
   var p = feature.properties || {};
   var id = feature.id || p.id;
 
-  if (plotId && String(id) === plotId) {
+  if (plotId && id && String(id) === String(plotId)) {
     matchingLayer = layer;
   }
 });
 
-if (matchingLayer &&
-    matchingLayer.getBounds) {
+if (matchingLayer) {
+
   map.fitBounds(matchingLayer.getBounds(), {
     padding: [30, 30],
     maxZoom: 19
   });
-  matchingLayer.openPopup();
-} else {
-  map.fitBounds(geoJsonLayer.getBounds());
+
+  if (matchingLayer.getPopup()) {
+    matchingLayer.openPopup();
+  }
+
+} else if (geoJsonLayer.getLayers().length > 0) {
+
+  map.fitBounds(geoJsonLayer.getBounds(), {
+    padding: [30, 30]
+  });
+
 }
 
-
-</script>
-
-</body>
-</html>
+console.log("Map initialized successfully");
